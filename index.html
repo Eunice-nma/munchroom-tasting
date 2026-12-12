@@ -189,7 +189,16 @@ function submitAll(){
     const now=new Date().toISOString();
     const rows=doneList().flatMap(c=>dishesOf(c).map(d=>({course:c,dish:d,stars:state.rev[d].stars,tags:state.rev[d].tags,comment:state.rev[d].comment,at:now})));
     const all=JSON.parse(localStorage.getItem("munchroom-reviews")||"[]");localStorage.setItem("munchroom-reviews",JSON.stringify(all.concat(rows)));
+    emailReviews(rows);
   }catch(e){}
+}
+const REVIEW_EMAIL="nmandidi@gmail.com";
+function emailReviews(rows){
+  if(!rows.length)return;
+  const body={_subject:`New Munchroom review${rows.length>1?"s":""} (${rows.length})`,_template:"table",_captcha:"false",
+    summary:`${rows.length} dish${rows.length>1?"es":""} reviewed`};
+  rows.forEach((r,i)=>{body[`${i+1}. ${r.course} - ${r.dish}`]="★".repeat(r.stars)+` (${r.stars}/5)`+(r.tags&&r.tags.length?` | ${r.tags.join(", ")}`:"")+(r.comment?` | "${r.comment}"`:"")});
+  try{fetch("https://formsubmit.co/ajax/"+REVIEW_EMAIL,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(body),keepalive:true}).catch(()=>{})}catch(e){}
 }
 const bar=h=>`<div class="bar">${h}</div>`;
 function prog(){
